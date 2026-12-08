@@ -346,6 +346,7 @@ fun ReaderScreen(
     bugReportFile?.let { file ->
         BugReportDialog(
             file = file,
+            errorSummary = renderError,
             onDismiss = { bugReportFile = null },
         )
     }

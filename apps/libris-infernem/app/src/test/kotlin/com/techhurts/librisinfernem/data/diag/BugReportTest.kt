@@ -60,4 +60,18 @@ class BugReportTest {
             assertEquals(String(bytes, Charsets.UTF_8), extracted[name])
         }
     }
+
+    @Test
+    fun `githubIssueUrl points to repository issues with encoded metadata`() {
+        val url = BugReport.githubIssueUrl(
+            fileName = "bugreport_2612081129.tar.gz",
+            version = "26.1208.05",
+            device = "Google Pixel",
+            errorSummary = "Opening and ending tag mismatch",
+        )
+        assertTrue(url.startsWith("${BugReport.GITHUB_NEW_ISSUE_URL}?title="))
+        assertTrue(url.contains("bugreport_2612081129.tar.gz"))
+        assertTrue(url.contains("26.1208.05"))
+        assertTrue(url.contains("Opening+and+ending+tag+mismatch"))
+    }
 }

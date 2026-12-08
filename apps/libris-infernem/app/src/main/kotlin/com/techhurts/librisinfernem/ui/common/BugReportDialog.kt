@@ -36,6 +36,7 @@ import java.io.File
 @Composable
 fun BugReportDialog(
     file: File,
+    errorSummary: String? = null,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -55,7 +56,6 @@ fun BugReportDialog(
             }
             val msg = if (saved) "Saved ${file.name}" else "Could not save bug report."
             Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-            if (saved) onDismiss()
         }
     }
 
@@ -97,6 +97,14 @@ fun BugReportDialog(
                         Spacer(Modifier.width(6.dp))
                         Text("Save")
                     }
+                }
+                OutlinedButton(
+                    onClick = { BugReport.openGitHubIssue(context, file, errorSummary) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    NfIcon(Nf.LINK, size = 16.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Open GitHub issue")
                 }
             }
         },

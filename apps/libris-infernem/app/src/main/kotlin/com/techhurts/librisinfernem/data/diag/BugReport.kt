@@ -3,6 +3,7 @@ package com.techhurts.librisinfernem.data.diag
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.core.content.FileProvider
@@ -12,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.OutputStream
+import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -38,9 +40,56 @@ data class BugReportContext(
  */
 object BugReport {
 
+    const val GITHUB_NEW_ISSUE_URL = "https://github.com/maxfridbe/libris-infernem/issues/new"
+
     fun fileName(nowMs: Long = System.currentTimeMillis()): String {
         val fmt = SimpleDateFormat("yyMMddHHss", Locale.US)
         return "bugreport_${fmt.format(Date(nowMs))}.tar.gz"
+    }
+
+    fun githubIssueUrl(
+        fileName: String,
+        version: String,
+        device: String,
+        errorSummary: String? = null,
+    ): String {
+        val title = if (!errorSummary.isNullOrBlank()) {
+            "Reader markup error ($version)"
+        } else {
+            "Bug report ($version)"
+        }
+        val body = buildString {
+            appendLine("## Environment")
+            appendLine("- App version: `$version`")
+            appendLine("- Device: $device")
+            appendLine("- Archive: `$fileName` *(please attach the saved `.tar.gz` file below)*")
+            if (!errorSummary.isNullOrBlank()) {
+                appendLine()
+                appendLine("## Error")
+                appendLine("```")
+                appendLine(errorSummary.take(400))
+                appendLine("```")
+            }
+            appendLine()
+            appendLine("## What happened")
+            appendLine("<!-- Describe what you were doing when the issue occurred -->")
+        }
+        fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+        return "$GITHUB_NEW_ISSUE_URL?title=${enc(title)}&body=${enc(body)}"
+    }
+
+    fun openGitHubIssue(context: Context, file: File, errorSummary: String? = null) {
+        val version = runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "unknown"
+        val device = "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})"
+        val url = githubIssueUrl(file.name, version, device, errorSummary)
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }.onFailure {
+            Toast.makeText(context, "No browser found to open GitHub.", Toast.LENGTH_LONG).show()
+        }
     }
 
     suspend fun create(
