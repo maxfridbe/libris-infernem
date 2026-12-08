@@ -236,4 +236,37 @@ class WindowedBookTest {
         // shows an empty page rather than dividing by zero.
         assertEquals(1, book.size)
     }
+
+    @Test
+    fun `split windows inside an outer div remain valid XHTML`() = kotlinx.coroutines.test.runTest {
+        // Real EPUB chapters routinely wrap every paragraph inside a single
+        // <div class="chapter"> (or nested <section><div>). Slicing at </p>
+        // without balancing ancestors leaves an unclosed <div> before </body>
+        // and triggers Blink's strict XML error banner.
+        val paragraph = "<p>" + "word ".repeat(60) + "<br/></p>\n"
+        val longXhtml = buildString {
+            append("""<?xml version="1.0" encoding="utf-8"?>""")
+            append("""<html xmlns="http://www.w3.org/1999/xhtml">""")
+            append("""<head><title>Chapter</title></head>""")
+            append("""<body class="calibre"><section id="s1"><div class="chapter">""")
+            append("<!-- chapter start -->")
+            append(paragraph.repeat(250))
+            append("</div></section></body></html>")
+        }
+
+        val book = WindowedBook.build(listOf("ch1.xhtml")) { longXhtml.toByteArray() }
+        assertTrue("expected multiple windows, got ${book.size}", book.size >= 3)
+
+        val parser = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = true
+        }
+        for (i in 0 until book.size) {
+            val doc = book.documentFor(i)!!
+            // Every window must parse as strict XML without tag mismatch errors.
+            parser.newDocumentBuilder().parse(doc.byteInputStream())
+            assertTrue("window $i lost body class", doc.contains("""<body class="calibre">"""))
+            assertTrue("window $i lost chapter wrapper", doc.contains("""<div class="chapter">"""))
+            assertTrue("window $i lost section wrapper", doc.contains("""<section id="s1">"""))
+        }
+    }
 }
