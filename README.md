@@ -11,6 +11,16 @@ files opened or shared from any other app.
 
 Reads **EPUB, PDF, MOBI, HTML, CBZ, and CBR**.
 
+## Screenshots
+
+| Library | Reader | Book detail |
+|:---:|:---:|:---:|
+| ![Library](docs/screenshots/library.png) | ![Reader](docs/screenshots/reader.png) | ![Book detail](docs/screenshots/book-detail.png) |
+
+| Reading styles | Themes | Settings |
+|:---:|:---:|:---:|
+| ![Reading styles](docs/screenshots/reading-settings.png) | ![Theme picker](docs/screenshots/theme-picker.png) | ![Settings](docs/screenshots/settings.png) |
+
 ## Quick start
 
 ### Install from Releases
