@@ -25,9 +25,13 @@ Reads **EPUB, PDF, MOBI, HTML, CBZ, and CBR**.
 |:---:|:---:|:---:|
 | ![Settings](docs/screenshots/settings.png) | ![Drive folders](docs/screenshots/drive-folders.png) | ![Storage & downloads](docs/screenshots/storage.png) |
 
-| Downloads | Backup & restore |
-|:---:|:---:|
-| ![Downloads](docs/screenshots/downloads.png) | ![Backup & restore](docs/screenshots/backup.png) |
+| Downloads | Backup & restore | Bug report |
+|:---:|:---:|:---:|
+| ![Downloads](docs/screenshots/downloads.png) | ![Backup & restore](docs/screenshots/backup.png) | ![Bug report](docs/screenshots/bug-report-dialog.png) |
+
+| Reader error banner |
+|:---:|
+| <img src="docs/screenshots/reader-error-banner.png" width="280" alt="Reader error banner"> |
 
 ## Quick start
 
