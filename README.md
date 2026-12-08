@@ -34,7 +34,7 @@ Reads **EPUB, PDF, MOBI, HTML, CBZ, and CBR**.
 ### Install from Releases
 
 Download the latest signed APK from **GitHub Releases**:
-- Every push to `main` publishes a rolling `latest` pre-release.
+- Every push to `main` publishes a rolling `latest` release.
 - Tagged `v*` commits publish permanent releases.
 - Debug and release builds are signed consistently so upgrades install cleanly in place.
 
@@ -157,7 +157,7 @@ Book Detail when you want to override a match manually.
 - **GitHub Actions** — [.github/workflows/build.yml](.github/workflows/build.yml)
   runs unit tests, builds and verifies signed debug and release APKs, and
   publishes them to GitHub Releases on pushes to `main` (rolling `latest`
-  pre-release) and `v*` tags (permanent release).
+  release) and `v*` tags (permanent release).
 - **Signing** — uses `keystore/` by default, or overrides from `ANDROID_KEYSTORE_B64`
   and `ANDROID_KEYSTORE_PROPERTIES` repository secrets in CI.
 
