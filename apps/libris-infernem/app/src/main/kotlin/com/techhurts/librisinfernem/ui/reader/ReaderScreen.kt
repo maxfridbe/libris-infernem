@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,14 +53,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.techhurts.librisinfernem.LibrisApp
 import com.techhurts.librisinfernem.data.book.OpenBook
+import com.techhurts.librisinfernem.data.diag.BugReport
+import com.techhurts.librisinfernem.data.diag.BugReportContext
 import com.techhurts.librisinfernem.data.format.TocEntry
 import com.techhurts.librisinfernem.data.prefs.Settings
+import com.techhurts.librisinfernem.ui.common.BugReportDialog
 import com.techhurts.librisinfernem.ui.common.Format
 import com.techhurts.librisinfernem.ui.theme.NfIcon
 import com.techhurts.librisinfernem.ui.theme.Nf
+import kotlinx.coroutines.launch
+import java.io.File
 import kotlin.math.roundToInt
 
 /**
@@ -87,10 +95,13 @@ fun ReaderScreen(
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     val view = LocalView.current
+    val scope = rememberCoroutineScope()
 
     var chromeVisible by remember { mutableStateOf(false) }
     var showToc by remember { mutableStateOf(false) }
     var refusal by remember { mutableStateOf<GuardedTouch?>(null) }
+    var renderError by remember(state.book, state.unit) { mutableStateOf<String?>(null) }
+    var bugReportFile by remember { mutableStateOf<File?>(null) }
 
     LaunchedEffect(bookKey) { viewModel.open(bookKey, startLocator) }
 
@@ -195,6 +206,7 @@ fun ReaderScreen(
                     onProgress = { fraction, _ -> viewModel.reportFraction(fraction) },
                     onReachedEnd = { viewModel.nextUnit() },
                     onReachedStart = { viewModel.previousUnit() },
+                    onRenderError = { renderError = it },
                 )
 
                 is OpenBook.Paged -> PagedReader(
@@ -205,6 +217,42 @@ fun ReaderScreen(
 
                 else -> Unit
                 }
+            }
+        }
+
+        // ---- markup error banner (dismissible) ------------------------------
+
+        AnimatedVisibility(
+            visible = renderError != null && !chromeVisible,
+            enter = fadeIn() + slideInVertically { -it },
+            exit = fadeOut() + slideOutVertically { -it },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            renderError?.let { message ->
+                RenderErrorBanner(
+                    message = message,
+                    onReportBug = {
+                        val app = context.applicationContext as? LibrisApp ?: return@RenderErrorBanner
+                        scope.launch {
+                            bugReportFile = BugReport.create(
+                                app = app,
+                                settings = settings,
+                                bugContext = BugReportContext(
+                                    source = "reader_render_error",
+                                    errorSummary = message,
+                                    bookTitle = state.title,
+                                    bookFormat = state.book?.metadata?.format?.name,
+                                    unit = state.unit,
+                                    unitCount = state.unitCount,
+                                ),
+                            )
+                        }
+                    },
+                    onDismiss = { renderError = null },
+                )
             }
         }
 
@@ -292,6 +340,63 @@ fun ReaderScreen(
                     showToc = false
                 },
             )
+        }
+    }
+
+    bugReportFile?.let { file ->
+        BugReportDialog(
+            file = file,
+            onDismiss = { bugReportFile = null },
+        )
+    }
+}
+
+@Composable
+private fun RenderErrorBanner(
+    message: String,
+    onReportBug: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        tonalElevation = 4.dp,
+        shadowElevation = 4.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                NfIcon(Nf.WARNING, size = 18.dp, tint = MaterialTheme.colorScheme.onErrorContainer)
+                Text(
+                    text = "Markup error in this chapter",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(onClick = onReportBug) {
+                    Text("Report bug", color = MaterialTheme.colorScheme.onErrorContainer)
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Dismiss", color = MaterialTheme.colorScheme.onErrorContainer)
+                }
+            }
         }
     }
 }

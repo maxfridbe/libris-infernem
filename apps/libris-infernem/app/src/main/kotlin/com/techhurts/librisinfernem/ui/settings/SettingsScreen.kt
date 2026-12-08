@@ -26,18 +26,25 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.techhurts.librisinfernem.LibrisApp
+import com.techhurts.librisinfernem.data.diag.BugReport
+import com.techhurts.librisinfernem.data.diag.BugReportContext
 import com.techhurts.librisinfernem.data.prefs.Settings
+import com.techhurts.librisinfernem.ui.common.BugReportDialog
 import com.techhurts.librisinfernem.ui.common.Format
 import com.techhurts.librisinfernem.ui.theme.Nf
 import com.techhurts.librisinfernem.ui.theme.NfIcon
 import com.techhurts.librisinfernem.ui.theme.TimecodeStyle
 import kotlinx.coroutines.launch
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,6 +62,7 @@ fun SettingsScreen(
     val store = app.settingsStore
     val throttle by app.throttle.stats.collectAsState()
     val scan by app.scanner.progress.collectAsState()
+    var bugReportFile by remember { mutableStateOf<File?>(null) }
 
     Scaffold(
         // The tab bar below is reserved by the outer Scaffold.
@@ -186,8 +194,31 @@ fun SettingsScreen(
             StatRow("Books scanned", "${scan.done}")
             StatRow("Metadata downloaded", Format.bytes(scan.bytesRead))
 
+            SectionHeader("Diagnostics")
+            NavRow(
+                glyph = Nf.WARNING,
+                title = "Report a bug",
+                subtitle = "Create a bugreport_yymmddhhss.tar.gz archive to share or save",
+                onClick = {
+                    scope.launch {
+                        bugReportFile = BugReport.create(
+                            app = app,
+                            settings = settings,
+                            bugContext = BugReportContext(source = "settings"),
+                        )
+                    }
+                },
+            )
+
             Spacer(Modifier.height(32.dp))
         }
+    }
+
+    bugReportFile?.let { file ->
+        BugReportDialog(
+            file = file,
+            onDismiss = { bugReportFile = null },
+        )
     }
 }
 

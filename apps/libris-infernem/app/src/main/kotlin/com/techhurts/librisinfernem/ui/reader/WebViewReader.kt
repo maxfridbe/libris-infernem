@@ -59,9 +59,11 @@ fun WebViewReader(
     onProgress: (fraction: Float, charOffset: Int) -> Unit,
     onReachedEnd: () -> Unit,
     onReachedStart: () -> Unit,
+    onRenderError: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val currentProgress by rememberUpdatedState(onProgress)
+    val currentRenderError by rememberUpdatedState(onRenderError)
     // Read from inside the WebViewClient, which outlives any one composition.
     val currentTheme by rememberUpdatedState(theme)
     val currentTypography by rememberUpdatedState(typography)
@@ -226,6 +228,11 @@ fun WebViewReader(
                         // being moved to.
                         onReachedEnd = { settled.value = false; onReachedEnd() },
                         onReachedStart = { settled.value = false; onReachedStart() },
+                        onRenderError = { msg ->
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                currentRenderError(msg)
+                            }
+                        },
                     ),
                     "LibrisReader",
                 )
@@ -313,6 +320,7 @@ private class ReaderBridge(
     private val onProgress: (Float, Int) -> Unit,
     private val onReachedEnd: () -> Unit,
     private val onReachedStart: () -> Unit,
+    private val onRenderError: (String) -> Unit,
 ) {
     @android.webkit.JavascriptInterface
     fun progress(fraction: Float, charOffset: Int) = onProgress(fraction, charOffset)
@@ -322,6 +330,9 @@ private class ReaderBridge(
 
     @android.webkit.JavascriptInterface
     fun reachedStart() = onReachedStart()
+
+    @android.webkit.JavascriptInterface
+    fun renderError(message: String) = onRenderError(message)
 }
 
 /**
@@ -681,6 +692,20 @@ object ReaderScript {
           scroller.addEventListener('scroll', report, { passive: true });
           window.addEventListener('scroll', report, { passive: true });
           if ($stripStyles) stripPublisherStyles();
+          // If Blink injected an XML <parsererror> box (e.g. a malformed
+          // publisher XHTML file), strip the raw red banner from the page so
+          // reading isn't blocked and surface it to Compose where the user can
+          // dismiss it or file a bug report.
+          var parseErr = document.querySelector('parsererror')
+            || document.getElementsByTagName('parsererror')[0];
+          if (parseErr) {
+            var errText = (parseErr.textContent || 'Markup error in chapter').replace(/\s+/g, ' ').trim();
+            if (parseErr.parentNode) parseErr.parentNode.removeChild(parseErr);
+            window.__librisRemeasure();
+            if (window.LibrisReader && LibrisReader.renderError) {
+              LibrisReader.renderError(errText.slice(0, 500));
+            }
+          }
           var repaired = fixCollapsedSvg();
           console.log('layout: paginated=' + paginated
             + ' extent=' + extent()
