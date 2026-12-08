@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The logo's own paper backdrop. -->
+    <!-- Kept for older launchers that still resolve the colour form. -->
+    <color name="ic_launcher_background">#090514</color>
+    <!-- The splash stays with the app's dark surface rather than the icon's
+         paper, so launching doesn't flash white before Compose draws. -->
+    <color name="splash_background">#090514</color>
+</resources>

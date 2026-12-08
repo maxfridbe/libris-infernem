@@ -1,0 +1,12 @@
+# Gradle / Android build products (builds run in Docker, nothing here is source)
+**/build/
+**/.gradle/
+output/
+local.properties
+
+# IDE
+.idea/
+*.iml
+
+# Per-day build counter; a property of this machine, not the source
+.build-number

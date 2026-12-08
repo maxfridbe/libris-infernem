@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Libris Infernem: a tree whose leaves are flames, and someone reading under it.
+
+    Adaptive icons are 108x108 with only the middle 72x72 guaranteed visible, so
+    the artwork is drawn in its own 256-unit space and placed inside that safe
+    zone by the group transform below. The ground it stands on lives in the
+    background layer instead, so it can bleed to the edge of whatever mask the
+    launcher applies rather than ending in a floating bar.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+
+    <group
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateX="42.67"
+        android:translateY="42.67">
+
+        <!-- Trunk and boughs, one continuous weight. -->
+        <path
+            android:pathData="M128,165 L128,115 M128,115 L175,75 M128,115 L80,75 M128,135 L60,110 M128,130 L195,105"
+            android:strokeColor="#FFC084FC"
+            android:strokeWidth="8"
+            android:strokeLineCap="round" />
+
+        <!-- Flame-leaves. -->
+        <path android:pathData="M161,75 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0 Z" android:fillColor="#FFC084FC" />
+        <path android:pathData="M66,75 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0 Z" android:fillColor="#FFC084FC" />
+        <path android:pathData="M50,110 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 Z" android:fillColor="#FFC084FC" />
+        <path android:pathData="M185,105 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 Z" android:fillColor="#FFC084FC" />
+
+        <!-- The one that has burned through, cut out of the canopy. -->
+        <path android:pathData="M116,60 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0 Z" android:fillColor="#FF2E1065" />
+
+        <!-- The reader. -->
+        <path android:pathData="M78.5,138 a6.5,6.5 0 1,0 13.0,0 a6.5,6.5 0 1,0 -13.0,0 Z" android:fillColor="#FFC084FC" />
+        <path android:pathData="M82,147 C77,154 72,160 66,164 L96,164 Z" android:fillColor="#FFC084FC" />
+        <path android:pathData="M96,151 L108,148 L110,157 L98,160 Z" android:fillColor="#FFC084FC" />
+    </group>
+</vector>

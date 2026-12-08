@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="0 0 108 108">
+  <defs>
+    <clipPath id="squircle">
+      <rect x="0" y="0" width="108" height="108" rx="24" ry="24" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <!-- Night sky and ground -->
+    <rect x="0" y="0" width="108" height="108" fill="#090514" />
+    <rect x="0" y="68.1" width="108" height="39.9" fill="#2E1065" />
+
+    <!-- Foreground artwork scaled from 256x256 into 108x108 adaptive safe zone -->
+    <g transform="scale(0.421875) translate(42.67, 42.67) scale(0.72)">
+      <!-- Trunk and boughs -->
+      <path d="M128,165 L128,115 M128,115 L175,75 M128,115 L80,75 M128,135 L60,110 M128,130 L195,105"
+            fill="none" stroke="#C084FC" stroke-width="8" stroke-linecap="round" />
+
+      <!-- Flame-leaves -->
+      <circle cx="175" cy="75" r="14" fill="#C084FC" />
+      <circle cx="80" cy="75" r="14" fill="#C084FC" />
+      <circle cx="60" cy="110" r="10" fill="#C084FC" />
+      <circle cx="195" cy="105" r="10" fill="#C084FC" />
+
+      <!-- Burned-through canopy cutout -->
+      <circle cx="128" cy="60" r="12" fill="#2E1065" />
+
+      <!-- The reader -->
+      <circle cx="85" cy="138" r="6.5" fill="#C084FC" />
+      <path d="M82,147 C77,154 72,160 66,164 L96,164 Z" fill="#C084FC" />
+      <path d="M96,151 L108,148 L110,157 L98,160 Z" fill="#C084FC" />
+    </g>
+  </g>
+</svg>
