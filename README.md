@@ -17,9 +17,17 @@ Reads **EPUB, PDF, MOBI, HTML, CBZ, and CBR**.
 |:---:|:---:|:---:|
 | ![Library](docs/screenshots/library.png) | ![Reader](docs/screenshots/reader.png) | ![Book detail](docs/screenshots/book-detail.png) |
 
-| Reading styles | Themes | Settings |
+| Reading styles | Touch guard | Themes |
 |:---:|:---:|:---:|
-| ![Reading styles](docs/screenshots/reading-settings.png) | ![Theme picker](docs/screenshots/theme-picker.png) | ![Settings](docs/screenshots/settings.png) |
+| ![Reading styles](docs/screenshots/reading-settings.png) | ![Touch guard](docs/screenshots/touch-guard.png) | ![Theme picker](docs/screenshots/theme-picker.png) |
+
+| Settings | Drive folders | Storage & downloads |
+|:---:|:---:|:---:|
+| ![Settings](docs/screenshots/settings.png) | ![Drive folders](docs/screenshots/drive-folders.png) | ![Storage & downloads](docs/screenshots/storage.png) |
+
+| Downloads | Backup & restore |
+|:---:|:---:|
+| ![Downloads](docs/screenshots/downloads.png) | ![Backup & restore](docs/screenshots/backup.png) |
 
 ## Quick start
 
