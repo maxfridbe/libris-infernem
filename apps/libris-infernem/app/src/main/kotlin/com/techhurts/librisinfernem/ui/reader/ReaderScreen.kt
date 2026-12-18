@@ -102,6 +102,7 @@ fun ReaderScreen(
     var refusal by remember { mutableStateOf<GuardedTouch?>(null) }
     var renderError by remember(state.book, state.unit) { mutableStateOf<String?>(null) }
     var bugReportFile by remember { mutableStateOf<File?>(null) }
+    var pagedZoomed by remember(state.book, state.unit) { mutableStateOf(false) }
 
     LaunchedEffect(bookKey) { viewModel.open(bookKey, startLocator) }
 
@@ -138,17 +139,27 @@ fun ReaderScreen(
                 // swipe keeps every movement small enough to stay drawn — and
                 // is what a book does anyway.
                 if (touch.swipe != TouchGuard.Swipe.NONE) {
+                    // When a fixed page (PDF/comic) is zoomed in, dragging pans
+                    // across the page; PagedReader itself turns pages only when
+                    // the user is already at an edge and continues panning.
+                    if (state.isPaged && pagedZoomed) return@guardedTaps
+
                     val forward = when (touch.swipe) {
                         TouchGuard.Swipe.LEFT, TouchGuard.Swipe.UP -> true
                         else -> false
                     }
+                    val isHorizontalSwipe =
+                        touch.swipe == TouchGuard.Swipe.LEFT ||
+                            touch.swipe == TouchGuard.Swipe.RIGHT
                     // A sideways flick on a downward-paging book, or vice
-                    // versa, is not the gesture for turning it.
-                    val matchesDirection =
-                        settings.readerTypography.layout.isHorizontal ==
-                            (touch.swipe == TouchGuard.Swipe.LEFT ||
-                                touch.swipe == TouchGuard.Swipe.RIGHT)
-                    if (matchesDirection && settings.readerTypography.paginated) {
+                    // versa, is not the gesture for turning it. Fixed-layout
+                    // pages always turn horizontally.
+                    val matchesDirection = if (state.isPaged) {
+                        isHorizontalSwipe
+                    } else {
+                        settings.readerTypography.layout.isHorizontal == isHorizontalSwipe
+                    }
+                    if (matchesDirection && (state.isPaged || settings.readerTypography.paginated)) {
                         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         turnPage(viewModel, state, forward)
                     }
@@ -162,6 +173,12 @@ fun ReaderScreen(
                     // distraction rather than the help. What remains is shown
                     // out of the way at the top, where the eye is not reading.
                     if (touch.verdict == TouchGuard.Verdict.HELD_TOO_LONG) refusal = touch
+                    return@guardedTaps
+                }
+                // While zoomed into a PDF/comic, don't let edge taps turn pages
+                // accidentally (e.g. while tapping to zoom out); centre tap still
+                // toggles the chrome.
+                if (state.isPaged && pagedZoomed && touch.zone != TouchGuard.Zone.MENU) {
                     return@guardedTaps
                 }
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -213,6 +230,15 @@ fun ReaderScreen(
                     book = book,
                     page = state.unit,
                     theme = settings.readerTheme,
+                    onZoomChanged = { pagedZoomed = it },
+                    onNextPage = {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        viewModel.nextUnit()
+                    },
+                    onPreviousPage = {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        viewModel.previousUnit()
+                    },
                 )
 
                 else -> Unit

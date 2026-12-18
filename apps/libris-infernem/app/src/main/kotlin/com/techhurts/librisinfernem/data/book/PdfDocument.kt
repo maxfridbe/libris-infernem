@@ -14,6 +14,15 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
+ * Optional fast path for [PageSource] implementations that already rasterise
+ * directly to a [Bitmap], avoiding a wasteful PNG compress/decompress round
+ * trip on every page turn.
+ */
+interface BitmapPageSource : PageSource {
+    suspend fun bitmap(index: Int, widthPx: Int): Bitmap?
+}
+
+/**
  * PDF rendering, via the renderer built into Android.
  *
  * No third-party engine: `PdfRenderer` has been in the platform since API 21 and
@@ -24,15 +33,16 @@ import kotlinx.coroutines.withContext
 class PdfPageSource private constructor(
     private val descriptor: ParcelFileDescriptor,
     private val renderer: PdfRenderer,
-) : PageSource {
+) : BitmapPageSource {
 
     /** PdfRenderer allows exactly one open page at a time, across all threads. */
     private val lock = Mutex()
 
     override val pageCount: Int get() = renderer.pageCount
 
-    override suspend fun page(index: Int, widthPx: Int): ByteArray? =
+    override suspend fun bitmap(index: Int, widthPx: Int): Bitmap? =
         withContext(Dispatchers.IO) {
+            if (index !in 0 until pageCount) return@withContext null
             lock.withLock {
                 runCatching {
                     renderer.openPage(index).use { page ->
@@ -45,12 +55,21 @@ class PdfPageSource private constructor(
                         // this, a page renders as text on black in every theme.
                         bitmap.eraseColor(Color.WHITE)
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        val out = ByteArrayOutputStream()
-                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-                        bitmap.recycle()
-                        out.toByteArray()
+                        bitmap
                     }
                 }.getOrNull()
+            }
+        }
+
+    override suspend fun page(index: Int, widthPx: Int): ByteArray? =
+        withContext(Dispatchers.IO) {
+            val rendered = bitmap(index, widthPx) ?: return@withContext null
+            try {
+                val out = ByteArrayOutputStream()
+                rendered.compress(Bitmap.CompressFormat.PNG, 100, out)
+                out.toByteArray()
+            } finally {
+                rendered.recycle()
             }
         }
 

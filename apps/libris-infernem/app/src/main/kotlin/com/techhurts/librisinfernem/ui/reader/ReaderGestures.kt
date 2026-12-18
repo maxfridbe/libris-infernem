@@ -34,37 +34,48 @@ fun Modifier.guardedTaps(
             // the maximum distance alone cannot tell a swipe from a wobble
             // that came back.
             var lastOffset = androidx.compose.ui.geometry.Offset.Zero
+            // Any second pointer marks this as a multi-touch gesture (e.g.
+            // pinch-to-zoom). We wait until every pointer has lifted and never
+            // emit a tap or swipe, so pinching never turns a page.
+            var multiTouch = false
 
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
-                val travelled = pointer.position - down.position
-                lastOffset = travelled
-                maxTravelPx = maxOf(maxTravelPx, hypot(travelled.x, travelled.y))
-                if (!pointer.pressed) {
-                    val widthDp = with(density) { size.width.toDp().value }
-                    val heightDp = with(density) { size.height.toDp().value }
-                    val x = with(density) { down.position.x.toDp().value }
-                    val y = with(density) { down.position.y.toDp().value }
-                    val verdict = TouchGuard.evaluate(
-                        dwellMs = pointer.uptimeMillis - startedAt,
-                        movedDp = with(density) { maxTravelPx.toDp().value },
-                        x = x, y = y,
-                        widthDp = widthDp, heightDp = heightDp,
-                        settings = settings,
-                    )
-                    onTouch(
-                        GuardedTouch(
-                            verdict = verdict,
-                            zone = TouchGuard.zoneOf(x, widthDp),
+                if (event.changes.size > 1) multiTouch = true
+
+                val pointer = event.changes.firstOrNull { it.id == down.id }
+                if (pointer != null) {
+                    val travelled = pointer.position - down.position
+                    lastOffset = travelled
+                    maxTravelPx = maxOf(maxTravelPx, hypot(travelled.x, travelled.y))
+                }
+
+                if (event.changes.none { it.pressed }) {
+                    if (!multiTouch && pointer != null) {
+                        val widthDp = with(density) { size.width.toDp().value }
+                        val heightDp = with(density) { size.height.toDp().value }
+                        val x = with(density) { down.position.x.toDp().value }
+                        val y = with(density) { down.position.y.toDp().value }
+                        val verdict = TouchGuard.evaluate(
                             dwellMs = pointer.uptimeMillis - startedAt,
                             movedDp = with(density) { maxTravelPx.toDp().value },
-                            swipe = TouchGuard.swipeOf(
-                                dx = with(density) { lastOffset.x.toDp().value },
-                                dy = with(density) { lastOffset.y.toDp().value },
-                            ),
+                            x = x, y = y,
+                            widthDp = widthDp, heightDp = heightDp,
+                            settings = settings,
                         )
-                    )
+                        onTouch(
+                            GuardedTouch(
+                                verdict = verdict,
+                                zone = TouchGuard.zoneOf(x, widthDp),
+                                dwellMs = pointer.uptimeMillis - startedAt,
+                                movedDp = with(density) { maxTravelPx.toDp().value },
+                                swipe = TouchGuard.swipeOf(
+                                    dx = with(density) { lastOffset.x.toDp().value },
+                                    dy = with(density) { lastOffset.y.toDp().value },
+                                ),
+                            )
+                        )
+                    }
                     break
                 }
                 // Deliberately never consumed: a refused touch must still be
